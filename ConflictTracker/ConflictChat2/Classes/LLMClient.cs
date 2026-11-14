@@ -433,7 +433,7 @@ namespace ConflictChat2.Classes
 
                     if (facts.Count() == 0)
                     {
-                        facts.Add($"There are no instances of past conflict events in the local region (within 10KM) since {startDate}.");
+                        facts.Add($"There are no instances of past conflict events in the local region (within 10KM) since {ConflictCommon.Classes.StaticHelpers.StringHelper.FormatDateForSLM(startDate)}.");
                     }
 
      
