@@ -4,7 +4,7 @@
 ::call conda activate base
  
 ::REM Start the FastAPI server
-::uvicorn ConflictQuery:app --reload --port 8000
+::uvicorn ConflictQueryv2:app --reload --port 8000
 
 ::pause
 
@@ -49,7 +49,7 @@ start http://localhost:8000/docs
 
 
 echo Starting FastAPI server...
-uvicorn ConflictQuery:app --reload --port 8000
+uvicorn ConflictQueryv2:app --reload --port 8000
 
 IF %ERRORLEVEL% NEQ 0 (
     echo ERROR: Failed to start server.

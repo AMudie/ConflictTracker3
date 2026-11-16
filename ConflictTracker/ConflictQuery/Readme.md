@@ -7,7 +7,21 @@ ConflictQuery is the Python based API for the ConflictTracker project. It implem
 * * One period is normally 4 weeks (28 days), but early work was done on 12 week periods. It should not be assumed to be functional though.
 ConflictQuery has also got MCP decoration around the endpoints to enable LLM access, but this remains untested. 
 
-## Registering as an MCP server in VS Code
+## Setting up to run in VS Code
+The app was only ever run from VS code. To do this, this python debugging extension will need to be installed. 
+
+Setup.bat is used to install the required modules. 
+
+ To start the app, open ConflictQueryv2.py in VS Code. Go to the Run and Debug tab (ctrl + shift + D) and check that the correct debugger is being used. The Run dropdown at the top of the panel lists debuggers, it should say "Python Debugger" if set up correctly. 
+
+The Terminal window will print Application Startup complete when the startup process is finished and the API is ready to use. 
+
+The app will open a webpage: localhost:8000/docs. This is a Swagger style documentation and functionality page. Using the Try It Out buttons, users can confirm functionality of the two endpoints. 
+
+Functionality-Check exists to validate the API is working properly. 
+ConflictQuery is the endpoint called to generate predictions from either the LightGBM or Chronos2 models from ConflictChat.
+
+## Registering as an MCP server in VS Code (not required)
 ### Adding the server
 * ctrl + shift + P 
 * Add MCP Server

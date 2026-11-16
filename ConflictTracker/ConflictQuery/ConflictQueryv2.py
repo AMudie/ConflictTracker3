@@ -208,11 +208,26 @@ def load_lightgbm_models(relative_target_path: str):
 def load_chronos2_models(relative_target_path: str):
     models = {}
 
-   # relative_target_path = '../ConflictCalc/Python_Any/Models/Chronos2/'
+    #relative_target_path = '../../ConflictCalc/Python_Any/Models/Chronos2/'
 
     model_names = [f'{relative_target_path}chronos2_model_local_vanilla', f'{relative_target_path}chronos2_model_regional_vanilla']
     for model_name in model_names:
-        model = Chronos2Pipeline.from_pretrained(model_name)
+        
+       # model_path = sys.path.resolve(model_name)
+        from pathlib import Path
+
+        p = Path(model_name).resolve()
+
+        print("Exists:", p.exists())
+        print("Is dir:", p.is_dir())
+        print("Path:", p)
+
+    
+        model = Chronos2Pipeline.from_pretrained(
+           str(model_name),
+            device_map="cpu",
+    local_files_only=True   
+        )
         models[model_name] = model
 
     return models
@@ -272,7 +287,7 @@ def chronos2_predictions(chronos2_models: dict, country: str, place: str, dt: da
     id = country.replace(" ", "_") +  "_" + place.replace(" ", "_")
 
     #Load the full dataset and subsample out to the required values for the context and future windows. 
-    df_full_dataset = pd.read_parquet("../ConflictCalc/Python_Any/Data/ConflictQuery data/Chronos2_Dataset.parquet")
+    df_full_dataset = pd.read_parquet("../../ConflictCalc/Python_Any/Data/ConflictQuery data/Chronos2_Dataset.parquet")
     df_context, df_future = build_context_dataset(df = df_full_dataset, cutoffDate = dt, ids=[id], n_future_obs=12 )
 
     thresholds = {}
@@ -323,13 +338,10 @@ def chronos2_predictions(chronos2_models: dict, country: str, place: str, dt: da
 #loads the dataset instance for a given country and place at period X. 
 def lightgbm_load_data(country: str, place: str, dt: datetime):
     
-    #Expected location "C:\Users\andre\source\repos\ConflictTracker3\ConflictTracker\ConflictCalc\Python\Dataset Preprocessed\eastafrica_preprocessed_for_LightGBM.parquet
-    #This file: "C:\Users\andre\source\repos\ConflictTracker3\ConflictTracker\ConflictQuery\ConflictQuery.py"
-
     #ts = pd.to_datetime(dt) #pandas native datetime64 format. As we saved the parquet in. 
     ts = pd.to_datetime(dt).tz_localize(None)
 
-    file_path = "../ConflictCalc/Python_Any/Data/ConflictQuery Data/TGB.parquet"
+    file_path = "../../ConflictCalc/Python_Any/Data/ConflictQuery Data/TGB.parquet"
     if os.path.isfile(file_path) == False:
         raise (f'Expected preprocessed dataset file {file_path} not found.')
 
@@ -368,11 +380,11 @@ def lightgbm_load_data(country: str, place: str, dt: datetime):
     #Fixing issues with transferring country encoding:
 
     df_country_encodings =[]
-    file_path_encodings = "../ConflictCalc/Python_Any/Data/ConflictQuery Data/lightgbm_country_encoding.csv"
+    file_path_encodings = "../../ConflictCalc/Python_Any/Data/ConflictQuery Data/lightgbm_country_encoding.csv"
     if os.path.isfile(file_path_encodings) == False:
         raise (f'Expected country encodings dataset file {file_path_encodings} not found. This is the csv file produced when training to define the encodings of the country categorical column.')
     else:
-        df_country_encodings = pd.read_csv("../ConflictCalc/Python_Any/Data/ConflictQuery Data/lightgbm_country_encoding.csv")
+        df_country_encodings = pd.read_csv("../../ConflictCalc/Python_Any/Data/ConflictQuery Data/lightgbm_country_encoding.csv")
 
     #join the encoding table onto the filtered row
     df_filtered = df_filtered.merge(
@@ -415,7 +427,7 @@ def conflict_query_core(req: ConflictRequest):
 
     #lightgbm:
     if (modelType == 'lightgbm'):
-        relative_target_path_dur = '../ConflictCalc/Python_Any/Models/LightGBM/'
+        relative_target_path_dur = '../../ConflictCalc/Python_Any/Models/LightGBM/'
         models = load_lightgbm_models(relative_target_path_dur)
 
         predictions = lightgbm_predictions(models, req.country, req.place, req.periodStart)
@@ -425,7 +437,7 @@ def conflict_query_core(req: ConflictRequest):
 
     #chronos2
     if (req.modelType == 'chronos2'):
-        relative_target_path_dur = '../ConflictCalc/Python_Any/Models/Chronos2/'
+        relative_target_path_dur = '../../ConflictCalc/Python_Any/Models/Chronos2/'
         models = load_chronos2_models(relative_target_path_dur)
         if len(models) == 0:
             raise HTTPException(status_code= 401, detail="Chronos2 model was requested, but no Chronos2 models have been loaded.")

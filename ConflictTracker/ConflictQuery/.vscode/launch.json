@@ -7,7 +7,7 @@
             "request": "launch",
             "module": "uvicorn",
             "args": [
-                "ConflictQuery:app",
+                "ConflictQueryv2:app",
                 "--port",
                 "8000"
             ],
