@@ -34,6 +34,11 @@ namespace ConflictChat2.Classes
 
            
 
+            /// <summary>
+            /// Builds a prompt for the SLM to convert conversation entries into a summarised form. 
+            /// </summary>
+            /// <param name="conversationParts"></param>
+            /// <returns></returns>
             public static string GenerateSummarisationPrompt( List<(string role, string content)> conversationParts)
             {
 
@@ -54,8 +59,8 @@ namespace ConflictChat2.Classes
                     conversation = StringHelper.RemoveAllChatMLTags(conversation);
                 }
 
-                return _summarisationPrompt.Replace(_lastNMessagesReplacement, conversation);
-
+            string    returnValue =  _summarisationPrompt.Replace(_lastNMessagesReplacement, conversation);
+            return returnValue;
             }
  
 

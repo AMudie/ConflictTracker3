@@ -23,6 +23,8 @@ namespace ConflictChat2.Classes
             public string Country { get; set; }
             public DateOnly PeriodStart { get; set; }
             public string ModelType { get; set; }   // "chronos2" or "lightgbm"
+
+            public string Restriction { get; set; } // "LOCAL_12" to restrict to local conflict at 12 periods, empty otherwise. 
         }
 
         /// <summary>
@@ -90,6 +92,33 @@ namespace ConflictChat2.Classes
         /// <summary>
         /// Queris the ConflictQuery server for a prediction, and returns a string representation of the result.
         /// </summary>
+        /// <param name="baseUrl">URL of the conflict query server; will be loaded from app settings if not provided.</param>
+        ///<param name="country"></param>
+        ///<param name="place"></param>
+        ///<param name="startDate"></param>
+        /// <returns>A string representation of the conflict prediction</returns>
+        public static string QueryConflict(string baseUrl, string country, string place, DateTime startDate)
+        {
+            ConflictRequest request = new ConflictRequest();
+            request.Country = country;
+            request.Place = place;
+            request.PeriodStart = new DateOnly(startDate.Year, startDate.Month, startDate.Day);
+            request.ModelType = "lightgbm";
+            request.Restriction = "LOCAL_12";
+            string result = QueryConflict(baseUrl, request);
+            if (result.EndsWith("No Conflict", StringComparison.InvariantCultureIgnoreCase))
+            {
+                return "Peace";
+            }
+            else
+            {
+                return "Conflict";
+            }
+        }
+
+        /// <summary>
+        /// Queris the ConflictQuery server for a prediction, and returns a string representation of the result.
+        /// </summary>
         /// <param name="baseUrl">URL of the conflict query server</param>
         /// <param name="request">The conflict request (country, name, model, period)</param>
         /// <returns>A string representation of the conflict prediction</returns>
@@ -108,7 +137,7 @@ namespace ConflictChat2.Classes
                 //Shortcut if no conflict is predicted:
                 if (result.Predictions.All(p => p.Value == 0))
                 {
-                    return $"REDICTION:{Environment.NewLine}Neither local or regional conflict is predicted in {request.Place} in {request.Country} in 48 weeks from {request.PeriodStart}";
+                    return $"PREDICTION:{Environment.NewLine}Neither local or regional conflict is predicted in {request.Place} in {request.Country} in 48 weeks from {request.PeriodStart}";
                 }
                 else
                 {

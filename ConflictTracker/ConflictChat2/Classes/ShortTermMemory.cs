@@ -64,11 +64,10 @@ namespace ConflictChat2.Classes
         }
 
         /// <summary>
-        /// 
+        /// Summarises the oldest messages in the conversation history. 
         /// </summary>
-        /// <param name="personalityName"></param>
         /// <param name="llm"></param>
-        /// <returns></returns>
+        /// <returns>True if successful, false otherwise.</returns>
         public async Task<bool> SummariseOldMessagesAsync(LLMClient llm)
         {
             if (_truncatableMemories.Count <= _summaryMessageCount)
@@ -87,7 +86,12 @@ namespace ConflictChat2.Classes
             string summarisationPrompt =
                 SummarisationHelper.GenerateSummarisationPrompt(conversationParts);
 
-            string summary = await llm.AskModelRaw(summarisationPrompt);
+            //flag that summarisation is happening, since this interrupts the conversation:
+            Console.ForegroundColor = ConsoleColor.DarkGray;
+            Console.WriteLine("summarising oldest converation parts...");
+            Console.ResetColor();
+
+            string summary = await llm.AskModelRaw(summarisationPrompt, false);
             summary = StringHelper.CleanModelResponse(summary);
 
             if (string.IsNullOrWhiteSpace(summary))

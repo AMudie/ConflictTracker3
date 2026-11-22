@@ -14,7 +14,7 @@ namespace ConflictChat2.Constants
         /// <summary>
         /// Useful for reference. Expand as required. We may need to put relationships in between allied and opposing actors. 
         /// </summary>
-        [Obsolete ]
+        [Obsolete]
         private const string KGSchema = """
             Nodes:
             Border(location, country) //WGS-84 points on border
@@ -30,7 +30,52 @@ namespace ConflictChat2.Constants
             No links for facts or borders, as they are not directly related to events or actors in the KG.
             """;
 
-        private const string ActorCentricTemplate = """
+
+        /// <summary>
+        /// Actors presence within a given area. 
+        /// </summary>
+        private const string ActiveActorTemplate = """
+            
+            // Expand user-specified places into all contained places
+            MATCH (root:Place)
+            WHERE size($places) = 0
+               OR ANY(placeName IN $places WHERE toUpper(root.name) CONTAINS toUpper(placeName))
+            
+            // Expand upward through the hierarchy (root + ancestors)
+            MATCH (root)<-[:WITHIN*0..]-(expandedPlace:Place)
+            WHERE size($countries) = 0
+               OR expandedPlace.country IN $countries
+            
+            WITH collect(DISTINCT expandedPlace) AS expandedPlaces,
+                 $actors AS actors,
+                 $places AS places,
+                 $countries AS countries,
+                 $startDate AS startDate,
+                 $endDate AS endDate
+            
+            // Match events occurring in the correct country
+            MATCH (e:Event)-[:OCCURRED_AT]->(p:Place)
+            WHERE size(countries) = 0
+               OR p.country IN countries
+            
+            // Restrict events to expandedPlaces if places were specified
+            AND (size(places) = 0 OR p IN expandedPlaces)
+            
+            // Filter events by datetime range
+            AND datetime(e.datetime) >= datetime(startDate)
+            AND datetime(e.datetime) <= datetime(endDate)
+
+            // Match actors involved in those filtered events
+            MATCH (a:Actor)-[:INVOLVED_IN]->(e)
+            WHERE size(actors) = 0 OR a.name IN actors
+
+            return a.name, min(e.datetime) as activefrom, max(e.datetime) as activeto
+
+            """;
+
+
+
+        private const string SingleActorCentricTemplate = """
     // ActorCentricTemplate:
     // Expand user-specified places into all contained places
     MATCH (root:Place)
@@ -67,7 +112,7 @@ namespace ConflictChat2.Constants
 
     RETURN DISTINCT p AS place,
            collect(DISTINCT e) AS events
-    
+           
     
     """;
 
@@ -102,17 +147,6 @@ namespace ConflictChat2.Constants
     
     """;
 
-
-        //    private const string EventCentricTemplate = """
-        ////EventCentricTemplate
-        //MATCH (e:Event)
-        //WHERE e.id IN $event_ids
-        //OPTIONAL MATCH (e)-[:OCCURRED_AT]->(p:Place)
-        //OPTIONAL MATCH (a:Actor)-[:INVOLVED_IN]->(e)
-        //RETURN e,
-        //       p AS place,
-        //       collect(DISTINCT a) AS actors
-        //""";
 
         private const string EventCentricTemplate = """
         ///Event centric template
@@ -189,26 +223,6 @@ namespace ConflictChat2.Constants
     """;
 
 
-    //    private const string CausualTemplate = """
-    ////CausalTemplate
-    //MATCH (target:Event)
-    //WHERE target.id IN $event_ids
-    //MATCH (target)-[:OCCURRED_AT]->(p:Place)
-
-    //MATCH (prev:Event)-[:OCCURRED_AT]->(p)
-    //WHERE prev.datetime < target.datetime
-
-    //OPTIONAL MATCH (a:Actor)-[:INVOLVED_IN]->(target)
-    //OPTIONAL MATCH (prevActor:Actor)-[:INVOLVED_IN]->(prev)
-
-    //RETURN target,
-    //       collect(DISTINCT prev) AS prior_events,
-    //       collect(DISTINCT a) AS target_actors,
-    //       collect(DISTINCT prevActor) AS prior_actors
-    //ORDER BY target.datetime ASC
-    //""";
-
-
         private const string FallbackTemplate = """
     //FallbackTemplate
     MATCH (e:Event)
@@ -224,12 +238,11 @@ namespace ConflictChat2.Constants
 
         public static Dictionary<string, string> QueryTemplates = new Dictionary<string, string>
         {
-            { "actor_centric", ActorCentricTemplate },
+            { "actor_centric", SingleActorCentricTemplate },
             { "place_centric", PlaceCentricTemplate },
             { "event_centric", EventCentricTemplate },
             { "predictive_place", PredictivePlaceTemplate },
             { "predictive_actor", PredictiveActorTemplate },
-          //  { "causual", CausualTemplate },
             { "fallback", FallbackTemplate }
         };
 
@@ -266,7 +279,7 @@ namespace ConflictChat2.Constants
             Extract only entities relevant to the schema:
 
             Actors:
-              - Match any actor name or group (militia, rebels, army, police, civilians).
+              - Match any actor name or group (examples: militia, rebels, army, police, civilians).
               - Use exact string from user query.
 
             Places:
@@ -292,9 +305,9 @@ namespace ConflictChat2.Constants
               - return raw strings representing dates in yyyy/MM/dd format.
               - Examples: '2024' → 2024/01/01; 'After February" → <year of next February according to current time>/02/01 
 
-            OUTPUT FORMAT (strict JSON):
+            OUTPUT FORMAT (strictly valid JSON):
             {
-              "intent": "<one_of_seven_intents>",
+              "intent": "<one_of_six_intents>",
               "entities": {
                 "actors": [ ... ],
                 "places": [ ... ],

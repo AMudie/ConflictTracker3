@@ -134,36 +134,6 @@ while (true)
                 } //end of action for /GenerateSLMPredictions
                 else if (userPrompt.StartsWith("/GenerateSLMPredictionsKGRAG"))
                 {
-
-                    //Dictionary<string, string> places = new Dictionary<string, string>()
-                    //{
-                    //    { "Nairobi", "Kenya" },
-                    //    { "Mombasa", "Kenya" },
-                    //    { "Kisumu", "Kenya" },
-                    //    { "Cairo", "Egypt" },
-                    //    { "Luxor", "Egypt" },
-                    //    { "Siwa", "Egypt" },
-                    //    { "Tripoli", "Libya" },
-                    //    { "Benghazi", "Libya" },
-                    //    { "Ghadames", "Libya" },
-                    //    { "Kampala", "Uganda" },
-                    //    { "Jinja", "Uganda" },
-                    //    { "Mogadishu", "Somalia" },
-                    //    { "Hargeisa", "Somalia" },
-                    //    { "Juba", "South Sudan" },
-                    //    { "Wau", "South Sudan" },
-                    //    { "Khartoum", "Sudan" },
-                    //    { "Port Sudan", "Sudan" },
-                    //    { "Ndjamena", "Chad" },
-                    //    { "Bangui", "Central African Republic" },
-                    //    { "Addis Ababa", "Ethiopia" }
-                    //};
-
-                    //Dictionary<string, string> places = new Dictionary<string, string>()
-                    //{
-                    //    { "Reifi Wad Elhilaiw", "Sudan"}
-                    //};
-
                     //Values from Neo4j saved Cypher. 
                     //10 low, 10 high from each country, plus a few extras
                     Dictionary<string, string> places = new Dictionary<string, string>()
@@ -188,192 +158,192 @@ while (true)
                         ,{ "Batangafo", "Central African Republic"}
                         ,{ "Bede", "Central African Republic"}
                         ,{ "Mbata", "Central African Republic"}
-                        //,{ "Ndjamena", "Chad"}
-                        //,{ "Chad", "Chad"}
-                        //,{ "Ouara", "Chad"}
-                        //,{ "Abeche", "Chad"}
-                        //,{ "Kachimel-Abeche", "Chad"}
-                        //,{ "Adre", "Chad"}
-                        //,{ "Kindjiria Nguena", "Chad"}
-                        //,{ "Liwa", "Chad"}
-                        //,{ "Kaiga Kindjiria", "Chad"}
-                        //,{ "Lame", "Chad"}
-                        //,{ "Wadi Hawar", "Chad"}
-                        //,{ "Lac Iro", "Chad"}
-                        //,{ "Ouaddai", "Chad"}
-                        //,{ "Blarigi", "Chad"}
-                        //,{ "Logone Oriental", "Chad"}
-                        //,{ "Ngoubo", "Chad"}
-                        //,{ "Lac", "Chad"}
-                        //,{ "Logone Occidental", "Chad"}
-                        //,{ "Fouli", "Chad"}
-                        //,{ "Ounianga", "Chad"}
-                        //,{ "Matalla", "Egypt"}
-                        //,{ "Sadout", "Egypt"}
-                        //,{ "New Rafah", "Egypt"}
-                        //,{ "Al Nouafila", "Egypt"}
-                        //,{ "Yamit", "Egypt"}
-                        //,{ "Bir Abu Shannar", "Egypt"}
-                        //,{ "Al Samoura", "Egypt"}
-                        //,{ "Luxor", "Egypt" }
-                        //,{ "Rafah", "Egypt"}
-                        //,{ "Rafah Border Crossing", "Egypt"}
-                        //,{ "Ahrash", "Egypt"}
-                        //,{ "Qarun", "Egypt"}
-                        //,{ "Menia Al Kamh", "Egypt"}
-                        //,{ "Kafr Al Zaiat", "Egypt"}
-                        //,{ "Youssief Al Sedik", "Egypt"}
-                        //,{ "Siwa", "Egypt"}
-                        //,{ "Suez", "Egypt"}
-                        //,{ "Siwa Oasis", "Egypt"}
-                        //,{ "Mutubas", "Egypt"}
-                        //,{ "Kafr az Zayyat", "Egypt"}
-                        //,{ "Minya al Qamh", "Egypt"}
-                        //,{ "Lideta", "Ethiopia"}
-                        //,{ "Simen Hotel", "Ethiopia"}
-                        //,{ "Kirkos", "Ethiopia"}
-                        //,{ "Mesqel Square", "Ethiopia"}
-                        //,{ "Arada", "Ethiopia"}
-                        //,{ "Kazanchis", "Ethiopia"}
-                        //,{ "Prime Minister Office", "Ethiopia"}
-                        //,{ "ENDF headquarters", "Ethiopia"}
-                        //,{ "Meskel Flower", "Ethiopia"}
-                        //,{ "Menelik-II Square", "Ethiopia"}
-                        //,{ "Sheka", "Ethiopia"}
-                        //,{ "Ilu Aba Bora", "Ethiopia"}
-                        //,{ "Somali", "Ethiopia"}
-                        //,{ "South West", "Ethiopia"}
-                        //,{ "Damboya", "Ethiopia"}
-                        //,{ "Fafan", "Ethiopia"}
-                        //,{ "Sidama", "Ethiopia"}
-                        //,{ "Tigray", "Ethiopia"}
-                        //,{ "Guji", "Ethiopia"}
-                        //,{ "Doolo", "Ethiopia"}
-                        //,{ "Nairobi - Mathare", "Kenya"}
-                        //,{ "Mathare", "Kenya"}
-                        //,{ "Kamukunji", "Kenya"}
-                        //,{ "Nairobi - Kamukunji", "Kenya"}
-                        //,{ "Aldai", "Kenya"}
-                        //,{ "Attan", "Kenya"}
-                        //,{ "Nairobi", "Kenya"}
-                        //,{ "Starehe", "Kenya"}
-                        //,{ "Mombasa", "Kenya"}
-                        //,{ "Nairobi Central", "Kenya"}
-                        //,{ "Kibra", "Kenya"}
-                        //,{ "Taita Taveta", "Kenya"}
-                        //,{ "Kanyarkwat", "Kenya"}
-                        //,{ "Kajiado West", "Kenya"}
-                        //,{ "Kongasis", "Kenya"}
-                        //,{ "Wajir", "Kenya"}
-                        //,{ "Transmara West", "Kenya"}
-                        //,{ "Makueni", "Kenya"}
-                        //,{ "Mandera", "Kenya"}
-                        //,{ "Mandera East", "Kenya"}
-                        //,{ "Tharaka", "Kenya"}
-                        //,{ "Abu Kammash", "Libya"}
-                        //,{ "Al Birket", "Libya"}
-                        //,{ "Germa", "Libya"}
-                        //,{ "Hayy al Hadaeq", "Libya"}
-                        //,{ "Tobruk", "Libya"}
-                        //,{ "Tripoli - Bab Bin Ghashir", "Libya"}
-                        //,{ "Tahala", "Libya"}
-                        //,{ "Sidi Yunus", "Libya"}
-                        //,{ "Qasr Abu Hadi", "Libya"}
-                        //,{ "Mechili", "Libya"}
-                        //,{ "Bahi", "Libya"}
-                        //,{ "Al Abraq", "Libya"}
-                        //,{ "An Nawfaliyah", "Libya"}
-                        //,{ "Wadi Qaddas", "Libya"}
-                        //,{ "Mabruk", "Libya"}
-                        //,{ "Dahra", "Libya"}
-                        //,{ "Ayn Marrah", "Libya"}
-                        //,{ "Ras al Hilal", "Libya"}
-                        //,{ "Benghazi", "Libya"}
-                        //,{ "Qirah", "Libya"}
-                        //,{ "Ajaawa", "Somalia"}
-                        //,{ "Baaray", "Somalia"}
-                        //,{ "Bad Weyn", "Somalia"}
-                        //,{ "Mogadishu", "Somalia"}
-                        //,{ "Boame", "Somalia"}
-                        //,{ "Mogadishu - Bondhere", "Somalia"}
-                        //,{ "Taragadud", "Somalia"}
-                        //,{ "Garsoor", "Somalia"}
-                        //,{ "Noobir", "Somalia"}
-                        //,{ "Gaashaanle", "Somalia"}
-                        //,{ "Lagadiimo", "Somalia"}
-                        //,{ "Debow", "Somalia"}
-                        //,{ "Jiingadda", "Somalia"}
-                        //,{ "Kidi Faani", "Somalia"}
-                        //,{ "Bushbush", "Somalia"}
-                        //,{ "Faraweyne", "Somalia"}
-                        //,{ "Gebiley", "Somalia"}
-                        //,{ "Burco", "Somalia"}
-                        //,{ "Taraka", "Somalia"}
-                        //,{"Hargeisa", "Somalia"}
-                        //,{ "Abaarey", "Somalia"}
-                        //,{ "Ayod", "South Sudan"}
-                        //,{ "Kuek", "South Sudan"}
-                        //,{ "Wicok", "South Sudan"}
-                        //,{ "Deim Zubeir", "South Sudan"}
-                        //,{ "Siri Malaga", "South Sudan"}
-                        //,{ "Maryal", "South Sudan"}
-                        //,{ "Kpaile", "South Sudan"}
-                        //,{ "Sopo", "South Sudan"}
-                        //,{ "Buoth", "South Sudan"}
-                        //,{ "Longochuk", "South Sudan"}
-                        //,{ "Tongping", "South Sudan"}
-                        //,{ "Amarat", "South Sudan"}
-                        //,{ "Jebel Kujur", "South Sudan"}
-                        //,{ "Rock City", "South Sudan"}
-                        //,{ "Moroyok", "South Sudan"}
-                        //,{ "Juba", "South Sudan"}
-                        //,{ "Kasire 1", "South Sudan"}
-                        //,{ "Mahad IDP Camp", "South Sudan"}
-                        //,{ "Hai Jebel", "South Sudan"}
-                        //,{ "Custom Market", "South Sudan"}
-                        //,{ "Wau", "South Sudan" }
-                        //,{ "Port Sudan", "Sudan" }
-                        //,{ "Khartoum - Al Hilla Al Jadida", "Sudan"}
-                        //,{ "Khartoum - Al Sajana", "Sudan"}
-                        //,{ "Mek Nimir Bridge", "Sudan"}
-                        //,{ "Bahr Al Iloom", "Sudan"}
-                        //,{ "Bau", "Sudan"}
-                        //,{ "Khartoum - Khartoum 2", "Sudan"}
-                        //,{ "Sally", "Sudan"}
-                        //,{ "Qurayd", "Sudan"}
-                        //,{ "Strategic Corps Military Base", "Sudan"}
-                        //,{ "Khartoum - Downtown", "Sudan"}
-                        //,{ "Abu Layla", "Sudan"}
-                        //,{ "Haskanita", "Sudan"}
-                        //,{ "Gedaref", "Sudan"}
-                        //,{ "Sambat", "Sudan"}
-                        //,{ "Reifi Wad Elhilaiw", "Sudan"}
-                        //,{ "Umm Baru", "Sudan"}
-                        //,{ "Aj Jabalain", "Sudan"}
-                        //,{ "Blue Nile", "Sudan"}
-                        //,{ "Al Tadamon", "Sudan"}
-                        //,{ "Shali Al Fil", "Sudan"}
-                        //,{ "Wandegeya", "Uganda"}
-                        //,{ "Bwaise", "Uganda"}
-                        //,{ "Kawempe Division", "Uganda"}
-                        //,{ "Nakasero", "Uganda"}
-                        //,{ "Kololo", "Uganda"}
-                        //,{ "Makerere University", "Uganda"}
-                        //,{ "Mulago", "Uganda"}
-                        //,{ "Kikaya", "Uganda"}
-                        //,{ "Kamwokya", "Uganda"}
-                        //,{ "Makerere", "Uganda"}
-                        //,{ "Mutunda", "Uganda"}
-                        //,{ "Sheema", "Uganda"}
-                        //,{ "Bugangaizi", "Uganda"}
-                        //,{ "Kibanda", "Uganda" }
-                        //,{ "Orom", "Uganda"}
-                        //,{ "Victoria", "Uganda"}
-                        //,{ "Kakumiro", "Uganda"}
-                        //,{ "Kiryandongo", "Uganda"}
-                        //,{ "Nakaseke", "Uganda"}
-                        //,{ "Jinja", "Uganda" }
-                        //,{  "Kampala", "Uganda" }
+                        ,{ "Ndjamena", "Chad"}
+                        ,{ "Chad", "Chad"}
+                        ,{ "Ouara", "Chad"}
+                        ,{ "Abeche", "Chad"}
+                        ,{ "Kachimel-Abeche", "Chad"}
+                        ,{ "Adre", "Chad"}
+                        ,{ "Kindjiria Nguena", "Chad"}
+                        ,{ "Liwa", "Chad"}
+                        ,{ "Kaiga Kindjiria", "Chad"}
+                        ,{ "Lame", "Chad"}
+                        ,{ "Wadi Hawar", "Chad"}
+                        ,{ "Lac Iro", "Chad"}
+                        ,{ "Ouaddai", "Chad"}
+                        ,{ "Blarigi", "Chad"}
+                        ,{ "Logone Oriental", "Chad"}
+                        ,{ "Ngoubo", "Chad"}
+                        ,{ "Lac", "Chad"}
+                        ,{ "Logone Occidental", "Chad"}
+                        ,{ "Fouli", "Chad"}
+                        ,{ "Ounianga", "Chad"}
+                        ,{ "Matalla", "Egypt"}
+                        ,{ "Sadout", "Egypt"}
+                        ,{ "New Rafah", "Egypt"}
+                        ,{ "Al Nouafila", "Egypt"}
+                        ,{ "Yamit", "Egypt"}
+                        ,{ "Bir Abu Shannar", "Egypt"}
+                        ,{ "Al Samoura", "Egypt"}
+                        ,{ "Luxor", "Egypt" }
+                        ,{ "Rafah", "Egypt"}
+                        ,{ "Rafah Border Crossing", "Egypt"}
+                        ,{ "Ahrash", "Egypt"}
+                        ,{ "Qarun", "Egypt"}
+                        ,{ "Menia Al Kamh", "Egypt"}
+                        ,{ "Kafr Al Zaiat", "Egypt"}
+                        ,{ "Youssief Al Sedik", "Egypt"}
+                        ,{ "Siwa", "Egypt"}
+                        ,{ "Suez", "Egypt"}
+                        ,{ "Siwa Oasis", "Egypt"}
+                        ,{ "Mutubas", "Egypt"}
+                        ,{ "Kafr az Zayyat", "Egypt"}
+                        ,{ "Minya al Qamh", "Egypt"}
+                        ,{ "Lideta", "Ethiopia"}
+                        ,{ "Simen Hotel", "Ethiopia"}
+                        ,{ "Kirkos", "Ethiopia"}
+                        ,{ "Mesqel Square", "Ethiopia"}
+                        ,{ "Arada", "Ethiopia"}
+                        ,{ "Kazanchis", "Ethiopia"}
+                        ,{ "Prime Minister Office", "Ethiopia"}
+                        ,{ "ENDF headquarters", "Ethiopia"}
+                        ,{ "Meskel Flower", "Ethiopia"}
+                        ,{ "Menelik-II Square", "Ethiopia"}
+                        ,{ "Sheka", "Ethiopia"}
+                        ,{ "Ilu Aba Bora", "Ethiopia"}
+                        ,{ "Somali", "Ethiopia"}
+                        ,{ "South West", "Ethiopia"}
+                        ,{ "Damboya", "Ethiopia"}
+                        ,{ "Fafan", "Ethiopia"}
+                        ,{ "Sidama", "Ethiopia"}
+                        ,{ "Tigray", "Ethiopia"}
+                        ,{ "Guji", "Ethiopia"}
+                        ,{ "Doolo", "Ethiopia"}
+                        ,{ "Nairobi - Mathare", "Kenya"}
+                        ,{ "Mathare", "Kenya"}
+                        ,{ "Kamukunji", "Kenya"}
+                        ,{ "Nairobi - Kamukunji", "Kenya"}
+                        ,{ "Aldai", "Kenya"}
+                        ,{ "Attan", "Kenya"}
+                        ,{ "Nairobi", "Kenya"}
+                        ,{ "Starehe", "Kenya"}
+                        ,{ "Mombasa", "Kenya"}
+                        ,{ "Nairobi Central", "Kenya"}
+                        ,{ "Kibra", "Kenya"}
+                        ,{ "Taita Taveta", "Kenya"}
+                        ,{ "Kanyarkwat", "Kenya"}
+                        ,{ "Kajiado West", "Kenya"}
+                        ,{ "Kongasis", "Kenya"}
+                        ,{ "Wajir", "Kenya"}
+                        ,{ "Transmara West", "Kenya"}
+                        ,{ "Makueni", "Kenya"}
+                        ,{ "Mandera", "Kenya"}
+                        ,{ "Mandera East", "Kenya"}
+                        ,{ "Tharaka", "Kenya"}
+                        ,{ "Abu Kammash", "Libya"}
+                        ,{ "Al Birket", "Libya"}
+                        ,{ "Germa", "Libya"}
+                        ,{ "Hayy al Hadaeq", "Libya"}
+                        ,{ "Tobruk", "Libya"}
+                        ,{ "Tripoli - Bab Bin Ghashir", "Libya"}
+                        ,{ "Tahala", "Libya"}
+                        ,{ "Sidi Yunus", "Libya"}
+                        ,{ "Qasr Abu Hadi", "Libya"}
+                        ,{ "Mechili", "Libya"}
+                        ,{ "Bahi", "Libya"}
+                        ,{ "Al Abraq", "Libya"}
+                        ,{ "An Nawfaliyah", "Libya"}
+                        ,{ "Wadi Qaddas", "Libya"}
+                        ,{ "Mabruk", "Libya"}
+                        ,{ "Dahra", "Libya"}
+                        ,{ "Ayn Marrah", "Libya"}
+                        ,{ "Ras al Hilal", "Libya"}
+                        ,{ "Benghazi", "Libya"}
+                        ,{ "Qirah", "Libya"}
+                        ,{ "Ajaawa", "Somalia"}
+                        ,{ "Baaray", "Somalia"}
+                        ,{ "Bad Weyn", "Somalia"}
+                        ,{ "Mogadishu", "Somalia"}
+                        ,{ "Boame", "Somalia"}
+                        ,{ "Mogadishu - Bondhere", "Somalia"}
+                        ,{ "Taragadud", "Somalia"}
+                        ,{ "Garsoor", "Somalia"}
+                        ,{ "Noobir", "Somalia"}
+                        ,{ "Gaashaanle", "Somalia"}
+                        ,{ "Lagadiimo", "Somalia"}
+                        ,{ "Debow", "Somalia"}
+                        ,{ "Jiingadda", "Somalia"}
+                        ,{ "Kidi Faani", "Somalia"}
+                        ,{ "Bushbush", "Somalia"}
+                        ,{ "Faraweyne", "Somalia"}
+                        ,{ "Gebiley", "Somalia"}
+                        ,{ "Burco", "Somalia"}
+                        ,{ "Taraka", "Somalia"}
+                        ,{"Hargeisa", "Somalia"}
+                        ,{ "Abaarey", "Somalia"}
+                        ,{ "Ayod", "South Sudan"}
+                        ,{ "Kuek", "South Sudan"}
+                        ,{ "Wicok", "South Sudan"}
+                        ,{ "Deim Zubeir", "South Sudan"}
+                        ,{ "Siri Malaga", "South Sudan"}
+                        ,{ "Maryal", "South Sudan"}
+                        ,{ "Kpaile", "South Sudan"}
+                        ,{ "Sopo", "South Sudan"}
+                        ,{ "Buoth", "South Sudan"}
+                        ,{ "Longochuk", "South Sudan"}
+                        ,{ "Tongping", "South Sudan"}
+                        ,{ "Amarat", "South Sudan"}
+                        ,{ "Jebel Kujur", "South Sudan"}
+                        ,{ "Rock City", "South Sudan"}
+                        ,{ "Moroyok", "South Sudan"}
+                        ,{ "Juba", "South Sudan"}
+                        ,{ "Kasire 1", "South Sudan"}
+                        ,{ "Mahad IDP Camp", "South Sudan"}
+                        ,{ "Hai Jebel", "South Sudan"}
+                        ,{ "Custom Market", "South Sudan"}
+                        ,{ "Wau", "South Sudan" }
+                        ,{ "Port Sudan", "Sudan" }
+                        ,{ "Khartoum - Al Hilla Al Jadida", "Sudan"}
+                        ,{ "Khartoum - Al Sajana", "Sudan"}
+                        ,{ "Mek Nimir Bridge", "Sudan"}
+                        ,{ "Bahr Al Iloom", "Sudan"}
+                        ,{ "Bau", "Sudan"}
+                        ,{ "Khartoum - Khartoum 2", "Sudan"}
+                        ,{ "Sally", "Sudan"}
+                        ,{ "Qurayd", "Sudan"}
+                        ,{ "Strategic Corps Military Base", "Sudan"}
+                        ,{ "Khartoum - Downtown", "Sudan"}
+                        ,{ "Abu Layla", "Sudan"}
+                        ,{ "Haskanita", "Sudan"}
+                        ,{ "Gedaref", "Sudan"}
+                        ,{ "Sambat", "Sudan"}
+                        ,{ "Reifi Wad Elhilaiw", "Sudan"}
+                        ,{ "Umm Baru", "Sudan"}
+                        ,{ "Aj Jabalain", "Sudan"}
+                        ,{ "Blue Nile", "Sudan"}
+                        ,{ "Al Tadamon", "Sudan"}
+                        ,{ "Shali Al Fil", "Sudan"}
+                        ,{ "Wandegeya", "Uganda"}
+                        ,{ "Bwaise", "Uganda"}
+                        ,{ "Kawempe Division", "Uganda"}
+                        ,{ "Nakasero", "Uganda"}
+                        ,{ "Kololo", "Uganda"}
+                        ,{ "Makerere University", "Uganda"}
+                        ,{ "Mulago", "Uganda"}
+                        ,{ "Kikaya", "Uganda"}
+                        ,{ "Kamwokya", "Uganda"}
+                        ,{ "Makerere", "Uganda"}
+                        ,{ "Mutunda", "Uganda"}
+                        ,{ "Sheema", "Uganda"}
+                        ,{ "Bugangaizi", "Uganda"}
+                        ,{ "Kibanda", "Uganda" }
+                        ,{ "Orom", "Uganda"}
+                        ,{ "Victoria", "Uganda"}
+                        ,{ "Kakumiro", "Uganda"}
+                        ,{ "Kiryandongo", "Uganda"}
+                        ,{ "Nakaseke", "Uganda"}
+                        ,{ "Jinja", "Uganda" }
+                        ,{  "Kampala", "Uganda" }
                     };
 
 
@@ -383,10 +353,18 @@ while (true)
                     Console.WriteLine("");
                     foreach (string place in places.Keys)
                     {
+                            
+                        bool makeClassicalMLPrediction = false;
+                        if (userPrompt.StartsWith("/GenerateSLMPredictionsKGRAGHybrid", StringComparison.OrdinalIgnoreCase))
+                        { 
+                        makeClassicalMLPrediction = true; //if the user has specified the hybrid mode, we will make a classical ML prediction as well. 
+                        }
+
+
                         string country = places[place];
                         string prompt = $"You are a conflict prediction utility. The current date is {ConflictCommon.Classes.StaticHelpers.StringHelper.FormatDateForSLM(cutOffEnd)}. On the balance of probabilities, will there be armed conflict affecting civilians in {place}, {country} or within 10km thereof within 12 months? You must start your response with either 'Yes. ' or 'No. ' and then state reasons why.";
 
-                        string response = await llm.AskModelForSLMPrediction(prompt, kgName, uri, username, password, placeName: place, countryName: country, cutOffStart, cutOffEnd);
+                        string response = await llm.AskModelForSLMPrediction(prompt, kgName, uri, username, password, placeName: place, countryName: country, cutOffStart, cutOffEnd, makeClassicalMLPrediction: makeClassicalMLPrediction);
                         response = response.Replace(Environment.NewLine, ""); //remove new line chars: makes formatting easier. 
 
                         string prediction = "Undetermined";
@@ -407,6 +385,8 @@ while (true)
                             prediction = "Undetermined";
                         }
 
+                        Console.WriteLine("");
+                        Console.ForegroundColor = ConsoleColor.Cyan;
                         Console.WriteLine($"Result: {place} ({country}) - {prediction}");
                         Console.WriteLine("");
                         results.Add(new ConflictCommon.Classes.DTOs.SLMConflictPredictionDTO() { Place = place, Country = country, SLMConflictPrediction = prediction, Reasons = response });

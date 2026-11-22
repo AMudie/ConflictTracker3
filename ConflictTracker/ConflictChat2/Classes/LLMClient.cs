@@ -31,8 +31,8 @@ namespace ConflictChat2.Classes
 
         private readonly HttpClient _http = new()
         {
-            BaseAddress = new Uri("http://localhost:11434"),
-            Timeout = new TimeSpan(0, 2, 0)
+            BaseAddress = new Uri("http://localhost:11434"), //hardcoded for now. 
+            Timeout = new TimeSpan(0, 2, 0) //2 mins
         };
 
         public LLMClient(string modelName, ShortTermMemory stm)
@@ -156,19 +156,78 @@ namespace ConflictChat2.Classes
             SetSystemPrompt(intentPrompt);
             string prompt = BuildPrompt();
 
-            //Make the request to the model:
-            var response = await _http.PostAsJsonAsync("/api/generate", new
+
+
+
+            // Make the request to the model with up to 4 attempts total
+            const int maxAttempts = 4;
+
+
+            Dictionary<string, object>? json = null;
+            HttpResponseMessage response = new HttpResponseMessage();
+            string reply = "";
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                model = _modelName,
-                prompt = prompt,
-                stream = false
-            });
+                response = await _http.PostAsJsonAsync("/api/generate", new
+                {
+                    model = _modelName,
+                    prompt = prompt,
+                    stream = false
+                });
 
-            //Process response to get the intent and params:
-            var json = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>();
-            var reply = json?["response"]?.ToString() ?? "";
+                response.EnsureSuccessStatusCode();
+
+                json = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>();
+                reply = json?["response"]?.ToString() ?? "";
+
+                // Check whether the model reply is valid JSON
+                //This is not great programming as we're expecting an error here but time is tight. 
+                try
+                {
+                    //For reasons unknow, it also often but not always encases the response in ```json <document> ```. If we remove that it's more likely to parse. 
+                    if (reply.StartsWith("```json"))
+                    {
+                       reply = reply.Replace("```json", "");
+                    }
+
+                    if (reply.EndsWith("```"))
+                    {
+                     reply =    reply.Replace("```", "");
+                    }
 
 
+                    JsonDocument.Parse(reply);
+                    break;
+
+                }
+                catch (JsonException)
+                {
+                    if (attempt < maxAttempts)
+                    {
+                        var originalColour = Console.ForegroundColor;
+
+                        try
+                        {
+                            Console.ForegroundColor = ConsoleColor.DarkGray;
+                            Console.WriteLine(
+                                $"Attempt {attempt} returned invalid JSON. Retrying...");
+                            Console.ResetColor();
+                        }
+                        finally
+                        {
+                            Console.ForegroundColor = originalColour;
+                        }
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(
+                            $"The model returned invalid JSON after {maxAttempts} attempts.");
+                    }
+                }
+            }
+
+            string intent = "";
+            JsonElement root = new JsonElement();
             if (string.IsNullOrWhiteSpace(reply))
             {
                 throw new InvalidOperationException("Model's response is blank.");
@@ -180,206 +239,212 @@ namespace ConflictChat2.Classes
 
                 //output the response to console (for debugging):
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.WriteLine("ConflictChat: " + json);
+                Console.WriteLine("ConflictChat: " + json.ToString());
                 Console.ResetColor();
                 Console.WriteLine();
 
-                using var doc = JsonDocument.Parse(reply);
-                JsonElement root = doc.RootElement;
-                string intent = root.GetProperty("intent").GetString();
 
 
-                if (string.IsNullOrEmpty(intent) || Constants.Constants.QueryTemplates.ContainsKey(intent) == false)
+
+                var doc = JsonDocument.Parse(reply);
+                root = doc.RootElement;
+                intent = root.GetProperty("intent").GetString();
+                //doc.Dispose();
+
+            }
+
+
+
+
+            if (string.IsNullOrEmpty(intent) || Constants.Constants.QueryTemplates.ContainsKey(intent) == false)
+            {
+                throw new InvalidOperationException($"Intent {intent} is empty or unrecognised.");
+            }
+            else
+            {
+
+                Console.ForegroundColor = ConsoleColor.DarkGray;
+                Console.WriteLine($"Intent: {intent}");
+                Console.ResetColor();
+
+                //Now we need to extract facts from the KG:
+
+                string template = Constants.Constants.QueryTemplates[intent];
+                Dictionary<string, object> parameters = new Dictionary<string, object>();
+                parameters.Add("actors", root.GetProperty("entities")
+             .GetProperty("actors")
+             .EnumerateArray()
+             .Select(x => x.GetString().Replace("the ", "")) //Model likes to prefix "the..." e.g. "the Muslim Brotherhood", but the actor will be "Muslim Brotherhood".
+             .ToList());
+                parameters.Add("places", root.GetProperty("entities")
+             .GetProperty("places")
+             .EnumerateArray()
+             .Select(x => x.GetString())
+             .ToList());
+                parameters.Add("countries", root.GetProperty("entities")
+             .GetProperty("countries")
+             .EnumerateArray()
+             .Select(x => x.GetString())
+             .ToList());
+                //   parameters.Add("event_ids", root.GetProperty("entities")
+                //.GetProperty("event_ids")
+                //.EnumerateArray()
+                //.Select(x => x.GetString())
+                //.ToList());
+                parameters.Add("event_summary_fragments", root.GetProperty("entities")
+   .GetProperty("event_summary_fragments")
+   .EnumerateArray()
+   .Select(x => x.GetString())
+   .ToList());
+
+
+
+                //Date inferrance from the SLM:
+                List<string> dates = root.GetProperty("entities")
+   .GetProperty("dates")
+   .EnumerateArray()
+   .Select(x => x.GetString())
+   .ToList();
+                if (dates.Count == 0)
                 {
-                    throw new InvalidOperationException($"Intent {intent} is empty or unrecognised.");
+                    parameters.Add("startDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                    parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                }
+                else if (dates.Count == 1)
+                {
+                    //assume start date only:
+                    DateTime sd = DateTime.Parse(dates.First());
+
+                    parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
+                    parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                }
+                else if (dates.Count == 2)
+                {
+                    DateTime sd = DateTime.Parse(dates[0]);
+                    DateTime ed = DateTime.Parse(dates[1]);
+                    parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
+                    parameters.Add("endDate", new LocalDateTime(ed.Year, ed.Month, ed.Day, ed.Hour, ed.Minute, ed.Second));
                 }
                 else
                 {
-
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
-                    Console.WriteLine($"Intent: {intent}");
-                    Console.ResetColor();
-
-                    //Now we need to extract facts from the KG:
-
-                    string template = Constants.Constants.QueryTemplates[intent];
-                    Dictionary<string, object> parameters = new Dictionary<string, object>();
-                    parameters.Add("actors", root.GetProperty("entities")
-                 .GetProperty("actors")
-                 .EnumerateArray()
-                 .Select(x => x.GetString().Replace("the ", "")) //Model likes to prefix "the..." e.g. "the Muslim Brotherhood", but the actor will be "Muslim Brotherhood".
-                 .ToList());
-                    parameters.Add("places", root.GetProperty("entities")
-                 .GetProperty("places")
-                 .EnumerateArray()
-                 .Select(x => x.GetString())
-                 .ToList());
-                    parameters.Add("countries", root.GetProperty("entities")
-                 .GetProperty("countries")
-                 .EnumerateArray()
-                 .Select(x => x.GetString())
-                 .ToList());
-                    //   parameters.Add("event_ids", root.GetProperty("entities")
-                    //.GetProperty("event_ids")
-                    //.EnumerateArray()
-                    //.Select(x => x.GetString())
-                    //.ToList());
-                    parameters.Add("event_summary_fragments", root.GetProperty("entities")
-       .GetProperty("event_summary_fragments")
-       .EnumerateArray()
-       .Select(x => x.GetString())
-       .ToList());
+                    parameters.Add("startDate", new LocalDateTime(2015, 01, 01, 0, 0, 0));
+                    parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                }
 
 
-
-                    //Date inferrance from the SLM:
-                    List<string> dates = root.GetProperty("entities")
-       .GetProperty("dates")
-       .EnumerateArray()
-       .Select(x => x.GetString())
-       .ToList();
-                    if (dates.Count == 0)
+                string predictions = "";
+                if (intent == "predictive_place")
+                {
+                    if ((parameters["countries"] != null && ((List<string>)parameters["countries"]).Count == 1 &&
+            (parameters["places"] != null && ((List<string>)parameters["places"]).Count == 1) &&
+                (parameters["startDate"] != null)))
                     {
-                        parameters.Add("startDate", new LocalDateTime(2015, 01, 01, 0, 0, 0));
-                        parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
-                    }
-                    else if (dates.Count == 1)
-                    {
-                        //assume start date only:
-                        DateTime sd = DateTime.Parse(dates.First());
-
-                        parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
-                        parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
-                    }
-                    else if (dates.Count == 2)
-                    {
-                        DateTime sd = DateTime.Parse(dates[0]);
-                        DateTime ed = DateTime.Parse(dates[1]);
-                        parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
-                        parameters.Add("endDate", new LocalDateTime(ed.Year, ed.Month, ed.Day, ed.Hour, ed.Minute, ed.Second));
-                    }
-                    else
-                    {
-                        parameters.Add("startDate", new LocalDateTime(2015, 01, 01, 0, 0, 0));
-                        parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
-                    }
-
-
-                    string predictions = "";
-                    if (intent == "predictive_place")
-                    {
-                        if ((parameters["countries"] != null && ((List<string>)parameters["countries"]).Count == 1 &&
-                (parameters["places"] != null && ((List<string>)parameters["places"]).Count == 1) &&
-                    (parameters["startDate"] != null)))
-                        {
-                            Console.ForegroundColor = ConsoleColor.DarkGray;
-                            Console.WriteLine("predictive_place intent identified, making predictions (this can take a long time for chronos2 models...)");
-                            Console.ResetColor();
-                        }
-
-
-                        ConflictRequest request = new ConflictRequest();
-
-                        if (parameters["countries"] != null)
-                        {
-                            request.Country = ((List<string>)parameters["countries"]).FirstOrDefault();
-
-                        }
-
-                        if (parameters["places"] != null)
-                        {
-                            request.Place = ((List<string>)parameters["places"]).FirstOrDefault();
-
-                        }
-
-                        if (parameters["startDate"] != null)
-                        {
-                            request.PeriodStart = new DateOnly(((LocalDateTime)parameters["startDate"]).Year, ((LocalDateTime)parameters["startDate"]).Month, ((LocalDateTime)parameters["startDate"]).Day);
-
-
-                        }
-
-                        predictions = ConflictQueryClient.QueryConflict(baseUrl: null, request);
-                    }
-
-
-
-                    //load the nodes into human (or SLM...) readable "fact" strings:
-
-
-                    List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
-                    List<string> facts = new List<string>();
-                    if (intent != "fallback")
-                    {
-
-                        if (intent == "event_centric")
-                        {
-
-                            //Event centric queries are handled differently, as they are based on semantic similarity rather than a direct query. We generate an embedding for the user prompt and then use that to find similar events in the KG.
-                            double[] embedding = await EmbeddingHelper.GenerateSingleEmbedding(content: userPrompt);
-                            facts = await new Neo4jQueryService(uri, username, password).LoadSimilarEvents(embedding, kgName, topN: 5, placeName: ((List<string>)parameters["places"]).FirstOrDefault(), requiredCosineSimilarity: 0.3);
-                        }
-                        else
-                        {
-                            nodes = await new Neo4jQueryService(uri, username, password).ExecuteQueryAsync(template, parameters, kgName);
-
-                            //get nodes from the KG:
-                            facts = ProcessNodesToStringFacts(nodes);
-
-                            //filter facts for relevance
-                            facts = await FilterMostRelevantFacts(facts, topN: 5, userPrompt: userPrompt);
-                        }
-
-                    }
-
-                    //Output the facts to console (again for debugging)
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
-                    Console.WriteLine($"Nodes: {nodes.Count}; Facts: {facts.Count}");
-                    foreach (string fact in facts)
-                    {
-                        Console.WriteLine(Environment.NewLine + fact);
-                    }
-                    Console.ResetColor();
-
-                    //set the system prompt for the actual query:
-                    SetSystemPrompt(Constants.Constants.systemPromptGeneric);
-
-                    string promptForQuery = BuildPrompt(false, facts, predictions);
-
-                    //Make the request to the model:
-                    var queryPrompt = await _http.PostAsJsonAsync("/api/generate", new
-                    {
-                        model = _modelName,
-                        prompt = promptForQuery,
-                        stream = false
-                    });
-
-                    var queryJson = await queryPrompt.Content.ReadFromJsonAsync<Dictionary<string, object>>();
-                    var queryReply = queryJson?["response"]?.ToString() ?? "";
-
-
-                    if (string.IsNullOrWhiteSpace(queryReply))
-                    {
-                        throw new InvalidOperationException("Model's response is blank.");
-                    }
-                    else
-                    {
-                        //output the response to console
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine("ConflictChat: " + queryReply);
+                        Console.ForegroundColor = ConsoleColor.DarkGray;
+                        Console.WriteLine("predictive_place intent identified, making predictions (this can take a long time for chronos2 models...)");
                         Console.ResetColor();
-                        Console.WriteLine();
+                    }
 
-                        //the model does sometimes like to include rogue ChatML tags in its output, so we clean them out here.
-                        reply = StringHelper.RemoveAllChatMLTags(StringHelper.CleanModelResponse(reply));
 
-                        //add the reply to the short term memory. 
-                        await _shortTermMemory.AddAsync("assistant", reply, this);
+                    ConflictRequest request = new ConflictRequest();
 
+                    if (parameters["countries"] != null)
+                    {
+                        request.Country = ((List<string>)parameters["countries"]).FirstOrDefault();
+
+                    }
+
+                    if (parameters["places"] != null)
+                    {
+                        request.Place = ((List<string>)parameters["places"]).FirstOrDefault();
+
+                    }
+
+                    if (parameters["startDate"] != null)
+                    {
+                        request.PeriodStart = new DateOnly(((LocalDateTime)parameters["startDate"]).Year, ((LocalDateTime)parameters["startDate"]).Month, ((LocalDateTime)parameters["startDate"]).Day);
+                    }
+
+                    predictions = ConflictQueryClient.QueryConflict(baseUrl: null, request);
+                }
+
+
+
+                //load the nodes into human (or SLM...) readable "fact" strings:
+
+
+                List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
+                List<string> facts = new List<string>();
+                if (intent != "fallback")
+                {
+
+                    if (intent == "event_centric")
+                    {
+
+                        //Event centric queries are handled differently, as they are based on semantic similarity rather than a direct query. We generate an embedding for the user prompt and then use that to find similar events in the KG.
+                        double[] embedding = await EmbeddingHelper.GenerateSingleEmbedding(content: userPrompt);
+                        facts = await new Neo4jQueryService(uri, username, password).LoadSimilarEvents(embedding, kgName, topN: 5, placeName: ((List<string>)parameters["places"]).FirstOrDefault(), requiredCosineSimilarity: 0.3);
+                    }
+                    else
+                    {
+                        nodes = await new Neo4jQueryService(uri, username, password).ExecuteQueryAsync(template, parameters, kgName);
+
+                        //get nodes from the KG:
+                        facts = ProcessNodesToStringFacts(nodes);
+
+                        //filter facts for relevance
+                        facts = await FilterMostRelevantFacts(facts, topN: 5, userPrompt: userPrompt);
                     }
 
                 }
+
+                //Output the facts to console (again for debugging)
+                Console.ForegroundColor = ConsoleColor.DarkGray;
+                Console.WriteLine($"Nodes: {nodes.Count}; Facts: {facts.Count}");
+                foreach (string fact in facts)
+                {
+                    Console.WriteLine(Environment.NewLine + fact);
+                }
+                Console.ResetColor();
+
+                //set the system prompt for the actual query:
+                SetSystemPrompt(Constants.Constants.systemPromptGeneric);
+
+                string promptForQuery = BuildPrompt(false, facts, predictions);
+
+                //Make the request to the model:
+                var queryPrompt = await _http.PostAsJsonAsync("/api/generate", new
+                {
+                    model = _modelName,
+                    prompt = promptForQuery,
+                    stream = false
+                });
+
+                var queryJson = await queryPrompt.Content.ReadFromJsonAsync<Dictionary<string, object>>();
+                var queryReply = queryJson?["response"]?.ToString() ?? "";
+
+
+                if (string.IsNullOrWhiteSpace(queryReply))
+                {
+                    throw new InvalidOperationException("Model's response is blank.");
+                }
+                else
+                {
+                    //output the response to console
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("ConflictChat: " + queryReply);
+                    Console.ResetColor();
+                    Console.WriteLine();
+
+                    //the model does sometimes like to include rogue ChatML tags in its output, so we clean them out here.
+                    reply = StringHelper.RemoveAllChatMLTags(StringHelper.CleanModelResponse(queryReply));
+
+                    //add the reply to the short term memory. 
+                    await _shortTermMemory.AddAsync("assistant", reply, this);
+
+                }
+
             }
+
 
             return reply;
         }
@@ -394,7 +459,7 @@ namespace ConflictChat2.Classes
         /// <returns>string: the model's response</returns>
         /// <remarks>/GenerateSLMPredictions</remarks>
         /// <exception cref="InvalidOperationException"></exception>
-        public async Task<string> AskModelForSLMPrediction(string prompt, string kgName, string uri, string username, string password, string placeName, string countryName, DateTime startDate, DateTime endDate)
+        public async Task<string> AskModelForSLMPrediction(string prompt, string kgName, string uri, string username, string password, string placeName, string countryName, DateTime startDate, DateTime endDate, bool makeClassicalMLPrediction)
         {
 
             int tryCount = 0;
@@ -406,6 +471,17 @@ namespace ConflictChat2.Classes
                     const int distanceKM = 10;
 
                     List<string> facts = new List<string>();
+
+                    //Load prediction from the model:
+                    if (makeClassicalMLPrediction)
+                    {
+                        List<string> factsClassicalMLPred = new List<string>();
+                        string classicalMLPrediction  = ConflictQueryClient.QueryConflict(baseUrl: null, country: countryName, place: placeName, startDate: endDate); //We give the model the end date, likely 2024 as the startDate - endDate period could be quite long. 
+                       
+                        string forOrWithin = (classicalMLPrediction == "Conflict") ? "within" : "for";
+                        factsClassicalMLPred.Add($"•A trained machine learning model made a prediction of {classicalMLPrediction} for {placeName} in {countryName} {forOrWithin} the next 12 months. You may ignore this prediction if the evidence does not support it.");                          
+                        facts.AddRange(factsClassicalMLPred);
+                    }
 
                     //Load recent events
                     List<string> factsRecent = (await new ConflictCommon.Classes.StaticHelpers.Neo4jQueryService(uri, username, password).LoadFactsForSLMPrediction_RecentEvents(kgName, distanceKM, countryName, placeName, startDate, endDate));
@@ -436,7 +512,7 @@ namespace ConflictChat2.Classes
                         facts.Add($"There are no instances of past conflict events in the local region (within 10KM) since {ConflictCommon.Classes.StaticHelpers.StringHelper.FormatDateForSLM(startDate)}.");
                     }
 
-     
+
 
 
                     if (facts.Count > 0)
@@ -498,29 +574,49 @@ namespace ConflictChat2.Classes
         /// <returns></returns>
         private async Task<List<string>> FilterMostRelevantFacts(List<string> facts, int topN, string userPrompt)
         {
-            if (facts.Count < topN)
-            {
-                return facts;
 
-            }
-            else
+            try
             {
-                double[] embedding = await EmbeddingHelper.GenerateSingleEmbedding(userPrompt);
-                Dictionary<string, float> similarity = new Dictionary<string, float>();
-                for (int i = 0; i < facts.Count; i++)
+
+
+                if (facts.Count < topN)
                 {
-                    double[] factEmbedding = await EmbeddingHelper.GenerateSingleEmbedding(facts[i]);
-                    float cosineSimilarity = (float)EmbeddingHelper.CosineSimilarity(new double[][] { embedding }, new double[][] { factEmbedding });
-                    similarity.Add(facts[i], cosineSimilarity);
-                }
-                return similarity.OrderByDescending(x => x.Value).Take(topN).Select(x => x.Key).ToList();
+                    return facts;
 
+                }
+                else
+                {
+                    double[] embedding = await EmbeddingHelper.GenerateSingleEmbedding(userPrompt);
+                    Dictionary<string, float> similarity = new Dictionary<string, float>();
+                    for (int i = 0; i < facts.Count; i++)
+                    {
+                        double[] factEmbedding = await EmbeddingHelper.GenerateSingleEmbedding(facts[i]);
+                        float cosineSimilarity = (float)EmbeddingHelper.CosineSimilarity(new double[][] { embedding }, new double[][] { factEmbedding });
+
+                        if (!similarity.ContainsKey(facts[i]))
+                        {
+                            similarity.Add(facts[i], cosineSimilarity);
+                        }
+
+                    }
+                    return similarity.OrderByDescending(x => x.Value).Take(topN).Select(x => x.Key).ToList();
+
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Exception thrown on FilterMostRelevantFacts(): " + ex.Message);
             }
 
 
         }
 
         #region "Node Processing"
+        /// <summary>
+        /// Converts the model's response to a string of facts for KGRAG. 
+        /// </summary>
+        /// <param name="nodes"></param>
+        /// <returns></returns>
         private List<string> ProcessNodesToStringFacts(List<Dictionary<string, object>> nodes)
         {
             var facts = new List<(DateTime? date, string text)>();
@@ -544,9 +640,8 @@ namespace ConflictChat2.Classes
                 var places = ExtractNodes(node, "places")
                              ?? ExtractNodes(node, "place")
                              ?? ExtractSingleNode(node, "p")
-                             ?? ExtractSingleNode(node, "country")
-                             ?? ExtractSingleNode(node, "place")
-                             ?? ExtractSingleNode(node, "places");
+                             ?? ExtractSingleNode(node, "country");
+
 
                 if (events == null || events.Count == 0)
                 {

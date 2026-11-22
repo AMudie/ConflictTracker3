@@ -114,11 +114,16 @@ class ConflictRequest(BaseModel):
         examples=["2020-05-01T00:00:00"]
     )
 
+    restriction: Literal["LOCAL_12", ""] = Field(
+        description="Either LOCAL_12 or an empty string. If LOCAL_12 then only the prediction for local conflict at t+12 periods will be made.",
+        examples=["", "LOCAL_12"]
+    )
+
+    
     modelType: Literal["chronos2", "lightgbm"] = Field(
         description="Model type to use. Must be either 'chronos2' or 'lightgbm' or 'rf' or 'catboost'.",
         examples=["chronos2"]
     )
-
 
 
 #class ConflictResponse(BaseModel):
@@ -238,14 +243,20 @@ def load_chronos2_models(relative_target_path: str):
 #2. Drop extra features (e.g. targets for the other models)
 #3. Use the supplied models to make a prediction
 #4. Add the prediction to predictions variable
-def lightgbm_predictions(lightgbm_models: dict, country: str, place: str, datetime: datetime):
+def lightgbm_predictions(lightgbm_models: dict, country: str, place: str, dt: datetime, restriction: str):
 
-    df_filtered = lightgbm_load_data(country, place, datetime)
+    if dt >= datetime(2025, 8, 29):      
+        dt = '2024-08-29'
+
+    df_filtered = lightgbm_load_data(country, place, dt)
     df_filtered['country'] = df_filtered["country"].astype("category")
     
     predictions = {}
 
     for target_name in lightgbm_models.keys():
+
+        if restriction == "LOCAL_12" and target_name != "lightgbm_model_TargetConflictLocal_t+12.pkl":
+            continue  # Skip all other models if restriction is set to LOCAL_12
 
         model = lightgbm_models[target_name]
 
@@ -258,7 +269,6 @@ def lightgbm_predictions(lightgbm_models: dict, country: str, place: str, dateti
         X = df_filtered[features]
       
         pred = model.predict(X)[0]   # extract scalar
-        #predictions[target_name] = pred
 
         #LOCAL or REGIONAL
         prefix = "LOCAL" if "local" in target_name.lower() else "REGIONAL"
@@ -430,7 +440,7 @@ def conflict_query_core(req: ConflictRequest):
         relative_target_path_dur = '../../ConflictCalc/Python_Any/Models/LightGBM/'
         models = load_lightgbm_models(relative_target_path_dur)
 
-        predictions = lightgbm_predictions(models, req.country, req.place, req.periodStart)
+        predictions = lightgbm_predictions(models, req.country, req.place, req.periodStart, req.restriction)
 
         if len(models) == 0:
             raise HTTPException(status_code= 401, detail="LightGBM model was requested, but no LightGBM models have been loaded.")
