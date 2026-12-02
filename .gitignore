@@ -12,9 +12,11 @@
 *.env
 
 *.csv
+*.xlsx
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
+
 
 # Mono auto generated files
 mono_crash.*
@@ -434,3 +436,5 @@ FodyWeavers.xsd
 /ConflictTracker/ConflictCalc/R/test_df.csv
 /ConflictTracker/ConflictCalc/R/train_df.csv
 /ConflictTracker/ConflictCalc/Python/.ipynb_checkpoints
+/ConflictTracker/ConflictQuery/.ipynb_checkpoints
+/ConflictTracker/ConflictCalc/Python_Any/.ipynb_checkpoints/Python_Any-checkpoint.md
