@@ -31,47 +31,7 @@ namespace ConflictChat2.Constants
             """;
 
 
-        /// <summary>
-        /// Actors presence within a given area. 
-        /// </summary>
-        private const string ActiveActorTemplate = """
-            
-            // Expand user-specified places into all contained places
-            MATCH (root:Place)
-            WHERE size($places) = 0
-               OR ANY(placeName IN $places WHERE toUpper(root.name) CONTAINS toUpper(placeName))
-            
-            // Expand upward through the hierarchy (root + ancestors)
-            MATCH (root)<-[:WITHIN*0..]-(expandedPlace:Place)
-            WHERE size($countries) = 0
-               OR expandedPlace.country IN $countries
-            
-            WITH collect(DISTINCT expandedPlace) AS expandedPlaces,
-                 $actors AS actors,
-                 $places AS places,
-                 $countries AS countries,
-                 $startDate AS startDate,
-                 $endDate AS endDate
-            
-            // Match events occurring in the correct country
-            MATCH (e:Event)-[:OCCURRED_AT]->(p:Place)
-            WHERE size(countries) = 0
-               OR p.country IN countries
-            
-            // Restrict events to expandedPlaces if places were specified
-            AND (size(places) = 0 OR p IN expandedPlaces)
-            
-            // Filter events by datetime range
-            AND datetime(e.datetime) >= datetime(startDate)
-            AND datetime(e.datetime) <= datetime(endDate)
 
-            // Match actors involved in those filtered events
-            MATCH (a:Actor)-[:INVOLVED_IN]->(e)
-            WHERE size(actors) = 0 OR a.name IN actors
-
-            return a.name, min(e.datetime) as activefrom, max(e.datetime) as activeto
-
-            """;
 
 
 
@@ -271,8 +231,8 @@ namespace ConflictChat2.Constants
             - actor_centric        → Query focuses on an actor or group of actors.
             - place_centric        → Query focuses on a place, city, town, or country.
             - event_centric        → Query focuses on a specific event or event type (e.g. riots, protests, battles, airstrikes, etc).
-            - predictive_place     → Query asks about geographic place future risk, likelihood, trends.
-            - predictive_actor     → Query asks about actor future risk, likelihood, trends, escalation between actors, etc.
+            - predictive_place     → Query asks about geographic place future risk of violence, likelihood, trends.
+            - predictive_actor     → Query asks about actor future risk of violence, likelihood, trends, escalation between actors, etc.
             - fallback             → Query is vague, broad, or lacks identifiable entities, or is on a topic unrelated to armed conflict in Africa.
 
             ENTITY EXTRACTION RULES:

@@ -8,6 +8,10 @@ using System.Text;
 
 namespace ConflictChat2.Classes
 {
+    /// <summary>
+    /// Old named entity recognition helper class. No longer used, as named entities are now extracted directly from the SLM.
+    /// </summary>
+    [Obsolete("No longer used- named entities now use the SLM directly.")]
     internal static class NERHelper
     {
 

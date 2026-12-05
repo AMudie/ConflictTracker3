@@ -12,6 +12,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Reflection.Metadata.Ecma335;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
@@ -124,26 +125,13 @@ namespace ConflictChat2.Classes
         /// <exception cref="InvalidOperationException"></exception>
         //<process>
         //1.User Query
-        //    ↓
-        //2.LLM: Intent + Entity Extraction
-        //    ↓
-        //3.LLM: Intent Classification
-        //    ↓
-        //4.LLM: JSON Query Plan
-        //    ↓
-        //5.Backend: Cypher Template Assembly
-        //    ↓
-        //6.Backend: Cypher Validation
-        //    ↓
-        //7.Neo4j: Execute Query
-        //    ↓
-        //8.Backend: Relevance Filtering
-        //    ↓
-        //9.LLM: Analysis + Prediction
-        //    ↓
-        //10.Short - term Memory Update
-        //    ↓
-        //11.Final Answer to User
+        //2.LLM: Intent + Entity Extraction      
+        //3.Backend: Cypher Template Assembly
+        //4.Neo4j: Execute Query
+        //5.Backend: Relevance Filtering
+        //6.LLM: Analysis + Prediction
+        //7.Short - term Memory Update
+        //8.Final Answer to User
         //</process>
         public async Task<string> AskModelKGRAG(string kgName, string uri, string username, string password, string userPrompt)
         {
@@ -187,12 +175,12 @@ namespace ConflictChat2.Classes
                     //For reasons unknow, it also often but not always encases the response in ```json <document> ```. If we remove that it's more likely to parse. 
                     if (reply.StartsWith("```json"))
                     {
-                       reply = reply.Replace("```json", "");
+                        reply = reply.Replace("```json", "");
                     }
 
                     if (reply.EndsWith("```"))
                     {
-                     reply =    reply.Replace("```", "");
+                        reply = reply.Replace("```", "");
                     }
 
 
@@ -307,19 +295,20 @@ namespace ConflictChat2.Classes
    .ToList();
                 if (dates.Count == 0)
                 {
-                    parameters.Add("startDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                    parameters.Add("startDate", new LocalDateTime(2015, 1, 1, 0, 0, 0));
                     parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
                 }
                 else if (dates.Count == 1)
                 {
-                    //assume start date only:
-                    DateTime sd = DateTime.Parse(dates.First());
+                    //assume end date only:
+                    DateTime ed = DateTime.Parse(dates.First());
 
-                    parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
-                    parameters.Add("endDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
+                    parameters.Add("endDate", new LocalDateTime(ed.Year, ed.Month, ed.Day, ed.Hour, ed.Minute, ed.Second));
+                    parameters.Add("startDate", new LocalDateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 0, 0, 0));
                 }
                 else if (dates.Count == 2)
                 {
+                    dates = dates.Order().ToList();
                     DateTime sd = DateTime.Parse(dates[0]);
                     DateTime ed = DateTime.Parse(dates[1]);
                     parameters.Add("startDate", new LocalDateTime(sd.Year, sd.Month, sd.Day, sd.Hour, sd.Minute, sd.Second));
@@ -336,8 +325,9 @@ namespace ConflictChat2.Classes
                 if (intent == "predictive_place")
                 {
                     if ((parameters["countries"] != null && ((List<string>)parameters["countries"]).Count == 1 &&
-            (parameters["places"] != null && ((List<string>)parameters["places"]).Count == 1) &&
-                (parameters["startDate"] != null)))
+                        (parameters["places"] != null && ((List<string>)parameters["places"]).Count == 1) &&
+                        (parameters["startDate"] != null))
+                       )
                     {
                         Console.ForegroundColor = ConsoleColor.DarkGray;
                         Console.WriteLine("predictive_place intent identified, making predictions (this can take a long time for chronos2 models...)");
@@ -346,6 +336,9 @@ namespace ConflictChat2.Classes
 
 
                     ConflictRequest request = new ConflictRequest();
+
+                    request.ModelType = AppSettingsHelper.LoadAppSetting("ConflictQueryInstanceSettings:PredictionModel");
+                    request.Restriction = "";
 
                     if (parameters["countries"] != null)
                     {
@@ -361,16 +354,33 @@ namespace ConflictChat2.Classes
 
                     if (parameters["startDate"] != null)
                     {
-                        request.PeriodStart = new DateOnly(((LocalDateTime)parameters["startDate"]).Year, ((LocalDateTime)parameters["startDate"]).Month, ((LocalDateTime)parameters["startDate"]).Day);
+                        if (request.PeriodStart.Year >= 2026 || request.PeriodStart.Year == 0001)
+                        {
+                            //this is another fudge, the models can only predict from when there is data, so if the current year 2026 is passed or the default year 0001, force to a particular year when we know there is data.
+                            request.PeriodStart = new DateOnly(2024, 09, 08);
+
+                            //additionally fudge the data params to get nodes for RAG:
+                            parameters["periodEnd"] = new LocalDateTime(2024, 09, 08, 0, 0, 0);
+                            parameters["periodStart"] = new LocalDateTime(2025, 09, 08, 0, 0, 0);
+
+
+                        }
+                        else
+                        {
+                            request.PeriodStart = new DateOnly(((LocalDateTime)parameters["startDate"]).Year, ((LocalDateTime)parameters["startDate"]).Month, ((LocalDateTime)parameters["startDate"]).Day);
+                        }
                     }
 
                     predictions = ConflictQueryClient.QueryConflict(baseUrl: null, request);
+
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine($"Predictions from model: {predictions}");
+                    Console.ResetColor();
                 }
 
 
 
                 //load the nodes into human (or SLM...) readable "fact" strings:
-
 
                 List<Dictionary<string, object>> nodes = new List<Dictionary<string, object>>();
                 List<string> facts = new List<string>();
@@ -476,10 +486,10 @@ namespace ConflictChat2.Classes
                     if (makeClassicalMLPrediction)
                     {
                         List<string> factsClassicalMLPred = new List<string>();
-                        string classicalMLPrediction  = ConflictQueryClient.QueryConflict(baseUrl: null, country: countryName, place: placeName, startDate: endDate); //We give the model the end date, likely 2024 as the startDate - endDate period could be quite long. 
-                       
+                        string classicalMLPrediction = ConflictQueryClient.QueryConflict(baseUrl: null, country: countryName, place: placeName, startDate: endDate); //We give the model the end date, likely 2024 as the startDate - endDate period could be quite long. 
+
                         string forOrWithin = (classicalMLPrediction == "Conflict") ? "within" : "for";
-                        factsClassicalMLPred.Add($"•A trained machine learning model made a prediction of {classicalMLPrediction} for {placeName} in {countryName} {forOrWithin} the next 12 months. You may ignore this prediction if the evidence does not support it.");                          
+                        factsClassicalMLPred.Add($"•A trained machine learning model made a prediction of {classicalMLPrediction} for {placeName} in {countryName} {forOrWithin} the next 12 months. You may ignore this prediction if the evidence does not support it.");
                         facts.AddRange(factsClassicalMLPred);
                     }
 
@@ -599,6 +609,10 @@ namespace ConflictChat2.Classes
                         }
 
                     }
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine($"...Used cosine similarity to identify {topN} facts for RAG.");
+                    Console.ResetColor();
+
                     return similarity.OrderByDescending(x => x.Value).Take(topN).Select(x => x.Key).ToList();
 
                 }
@@ -645,9 +659,9 @@ namespace ConflictChat2.Classes
 
                 if (events == null || events.Count == 0)
                 {
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("No events from query.");
-                    Console.ResetColor();
+                    //Console.ForegroundColor = ConsoleColor.Yellow;
+                    //Console.WriteLine("No events from query.");
+                    //Console.ResetColor();
                     continue;
                 }
 

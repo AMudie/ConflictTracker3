@@ -28,7 +28,7 @@ namespace ConflictChat2.Classes
                 _truncatableMemories.Add((role, content, false));
             }
 
-            // If we exceed the limit, summarise instead of dropping
+            // If we exceed the limit, summarise instead of dropping:
             if (_truncatableMemories.Count > _maxMessages)
             {
                 await SummariseOldMessagesAsync(llm);
@@ -73,12 +73,12 @@ namespace ConflictChat2.Classes
             if (_truncatableMemories.Count <= _summaryMessageCount)
                 return false;
 
-            // Select the oldest N messages
+            //Select the oldest N messages
             var messagesToSummarise = _truncatableMemories
                 .Take(_summaryMessageCount)
                 .ToList();
 
-            // Build conversation parts for the summariser
+            //build conversation parts for the summariser
             var conversationParts = messagesToSummarise
                 .Select(m => (m.role, m.content))
                 .ToList();
@@ -97,31 +97,14 @@ namespace ConflictChat2.Classes
             if (string.IsNullOrWhiteSpace(summary))
                 return false;
 
-            // Remove the old messages
+            //remove the old messages:
             _truncatableMemories.RemoveRange(0, _summaryMessageCount);
 
-            // Insert the summary at the start
+            //insert the summary at the start:
             _truncatableMemories.Insert(0, ("summary", summary, true));
 
             return true;
         }
 
-
-        //public string GetMemoryAsString()
-        //{
-        //    string memory = string.Empty;
-        //    foreach (var (role, content, isSummary) in _truncatableMemories)
-        //    {
-        //        if (isSummary)
-        //        {
-        //            memory += $"[Summary]: {content}{Environment.NewLine}";
-        //        }
-        //        else
-        //        {
-        //            memory += $"{role}: {content}{Environment.NewLine}";
-        //        }
-        //    }
-        //    return memory.Trim();
-        //}
     }
 }

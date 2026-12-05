@@ -11,12 +11,12 @@ while (true)
     try
     {
 
-        Console.WriteLine("ConflictChat2 is the console interface for talking with the local Ollama model for the Conflict Tracker MSc Project");
+        Console.WriteLine("ConflictChat2 is the console interface for talking with the local Ollama model for the Conflict Tracker MSc Project. /GenerateSLMPredictions, /GenerateSLMPredictionsKGRAG and /GenerateSLMPredictionsKGRAGHybrid commands exist to build dataset for SLM prediction.");
 
         await OllamaHelper.EnsureOllamaRunning(); //Start Ollama if not already running.
         var _stm = new ShortTermMemory(10);
 
-        const string ollamaModelName = "qwen25-7b"; // Replace with your desired Ollama model name
+        const string ollamaModelName = "qwen25-7b"; 
         var llm = new LLMClient(ollamaModelName, _stm);
 
 

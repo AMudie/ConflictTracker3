@@ -11,7 +11,7 @@ namespace ConflictChat2.Classes
     /// <summary>
     /// Early attempt at NER from CSV files. Obsolete: do not use this class. Abandoned for poor performance. 
     /// </summary>
-    //[Obsolete("ProduceFactsToInformResponseAsync() is deprecated and must not be used.", true)]
+    [Obsolete("CsvHelper() is deprecated from old NER implementation and must not be used.", true)]
     public static class CsvHelper
     {
         public static IEnumerable<Dictionary<string, string>> ReadCsv(string pathOrResource)
@@ -66,14 +66,14 @@ namespace ConflictChat2.Classes
         {
             Stream? stream = null;
 
-            // Try to open as a file path first
+            //open as a file path first:
             if (File.Exists(pathOrResource))
             {
                 stream = File.OpenRead(pathOrResource);
             }
             else
             {
-                // Try to open as an embedded resource
+                //open as an embedded resource if that didn't work
                 var assembly = Assembly.GetExecutingAssembly();
                 stream = assembly.GetManifestResourceStream(pathOrResource);
 
@@ -84,14 +84,14 @@ namespace ConflictChat2.Classes
 
             using var reader = new StreamReader(stream);
 
-            // Read header line asynchronously
+            //read header line async
             string? headerLine = await reader.ReadLineAsync();
             if (headerLine == null)
                 yield break;
 
             string[] headers = headerLine.Split(',');
 
-            // Read each row asynchronously
+            //read each row async
             while (!reader.EndOfStream)
             {
                 string? line = await reader.ReadLineAsync();
